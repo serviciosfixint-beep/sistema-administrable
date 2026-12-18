@@ -156,6 +156,7 @@ const App = {
       document.getElementById('loginClave').value = '';
       this.mostrarApp();
       if (r.usuario.DebeCambiarClave) setTimeout(() => this.vistas.perfil.forzarCambioClave(), 450);
+      this.verificarBackend(r);
     } catch (e) {
       err.textContent = e.message;
       err.classList.remove('d-none');
@@ -184,6 +185,23 @@ const App = {
     });
   },
 
+  /** Compara versiones "1.2.3": devuelve true si a < b */
+  versionMenor(a, b) {
+    const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  },
+
+  _avisoBackend: false,
+  verificarBackend(b) {
+    if (this._avisoBackend || !b || !APP_CONFIG.API_MIN || !this.versionMenor(b.version, APP_CONFIG.API_MIN)) return;
+    this._avisoBackend = true;
+    if (this.estado.esAdmin) {
+      UI.toast('El servidor (Apps Script) está en la versión ' + b.version + ' y esta app necesita la ' + APP_CONFIG.API_MIN +
+        '. Actualiza los archivos .gs y crea una nueva versión de la implementación.', 'warning', { duracion: 0 });
+    }
+  },
+
   actualizarSesion(b) {
     const antes = JSON.stringify([this.estado.permisos, this.estado.esAdmin]);
     this.cargarSesion(b, true);
@@ -191,6 +209,7 @@ const App = {
     this.pintarBadge();
     if (antes !== JSON.stringify([b.permisos || {}, !!b.esAdmin])) { this.pintarMenu(); this.navegar(); }
     if (b.usuario.DebeCambiarClave) this.vistas.perfil.forzarCambioClave();
+    this.verificarBackend(b);
   },
 
   /** Refresca catálogos y permisos en segundo plano (tras cambios administrativos) */
@@ -470,9 +489,11 @@ const App = {
       });
       setInterval(() => reg.update().catch(() => { /* sin red */ }), 30 * 60000);
     }).catch(e => console.warn('Service Worker:', e));
+    // Solo recargar cuando una versión nueva reemplaza a otra (no en la primera instalación)
+    const habiaControlador = !!navigator.serviceWorker.controller;
     let recargando = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (recargando) return;
+      if (recargando || !habiaControlador) return;
       recargando = true;
       location.reload();
     });

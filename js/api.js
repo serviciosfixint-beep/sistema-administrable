@@ -48,7 +48,12 @@ const API = (() => {
         try { json = await res.json(); }
         catch (e) { throw error('Respuesta inválida del servidor. Revisa la implementación de Apps Script.', 'SRV'); }
         if (!json.ok) {
-          const e = error(json.error || 'Error desconocido', json.code || 'ERR');
+          let msg = json.error || 'Error desconocido';
+          if (json.code === 'REQ' && /Acción no válida/.test(msg)) {
+            msg = 'Esta función aún no está disponible en el servidor. El administrador debe actualizar la implementación de Apps Script a la versión ' +
+              (APP_CONFIG.API_MIN || '') + ' o superior.';
+          }
+          const e = error(msg, json.code || 'ERR');
           if (e.code === 'AUTH') emit('auth', e);
           throw e;
         }

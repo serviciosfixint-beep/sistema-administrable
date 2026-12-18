@@ -5,7 +5,7 @@
    · Imágenes de Drive: caché primero
    Sube VERSION cada vez que publiques cambios del frontend.
    ============================================================ */
-const VERSION = 'sa-1.3.0';
+const VERSION = 'sa-1.3.1';
 const CACHE_APP = VERSION + '-app';
 const CACHE_IMG = 'sa-img-v1';
 
@@ -18,8 +18,10 @@ const SHELL = [
 
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
+// cache: 'reload' → descarga directa del servidor, sin usar la caché HTTP del navegador
+// (GitHub Pages envía max-age=600 y, sin esto, la versión nueva podía instalar archivos viejos)
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE_APP).then(c => c.addAll(SHELL)));
+  e.waitUntil(caches.open(CACHE_APP).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', e => {
@@ -35,10 +37,11 @@ function esImagenDrive(url) {
   return (url.hostname === 'drive.google.com' && url.pathname.indexOf('/thumbnail') === 0) || url.hostname.endsWith('googleusercontent.com') && url.pathname.indexOf('/macros/') < 0 && /\.(png|jpe?g|webp)|=w\d+/i.test(url.href);
 }
 
-async function staleWhileRevalidate(req, cacheName) {
+async function staleWhileRevalidate(req, cacheName, mismoOrigen) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(req, { ignoreSearch: false });
-  const red = fetch(req).then(res => {
+  // Archivos propios: revalidar contra el servidor (no-cache) para no quedar 10 min atrasados
+  const red = fetch(mismoOrigen ? new Request(req, { cache: 'no-cache' }) : req).then(res => {
     if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
     return res;
   }).catch(() => cached);
@@ -80,11 +83,11 @@ self.addEventListener('fetch', e => {
 
   // Navegación: index desde caché (carga instantánea), actualiza en segundo plano
   if (req.mode === 'navigate' && url.origin === self.location.origin) {
-    e.respondWith(staleWhileRevalidate(new Request('./index.html'), CACHE_APP));
+    e.respondWith(staleWhileRevalidate(new Request('./index.html'), CACHE_APP, true));
     return;
   }
 
   if (url.origin === self.location.origin || CDN.indexOf(url.hostname) >= 0) {
-    e.respondWith(staleWhileRevalidate(req, CACHE_APP));
+    e.respondWith(staleWhileRevalidate(req, CACHE_APP, url.origin === self.location.origin));
   }
 });
