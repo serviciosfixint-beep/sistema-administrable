@@ -1,0 +1,38 @@
+# Mantiene el ícono y el nombre de la app instalable sincronizados con
+# Configuración → Empresa y marca (nombre de la empresa, logo y colores).
+# Se ejecuta cada 3 horas y también manualmente: Actions → "Actualizar marca de la app" → Run workflow.
+name: Actualizar marca de la app
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: marca
+  cancel-in-progress: false
+
+jobs:
+  marca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - run: python tools/generar_marca.py
+      - name: Publicar si la marca cambió
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Marca: ícono y nombre actualizados desde Configuración"
+            git push
+          else
+            echo "Sin cambios de marca"
+          fi

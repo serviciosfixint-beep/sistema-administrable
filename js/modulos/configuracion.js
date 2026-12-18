@@ -54,7 +54,10 @@
           (puede ? '<input type="file" id="cfgLogoFile" accept="image/png,image/jpeg,image/webp" class="d-none">' +
             '<button type="button" class="btn btn-soft w-100 mb-2" id="btnElegirLogo"><i class="fa-solid fa-upload me-2"></i>Subir nuevo logo</button>' +
             '<button type="button" class="btn btn-outline-secondary btn-sm w-100 d-none" id="btnIconosApp"><i class="fa-solid fa-mobile-screen me-2"></i>Descargar íconos para la app</button>' : '') +
-          '<p class="small text-body-secondary mt-3 mb-0">Recomendado: PNG con fondo transparente, cuadrado, mínimo 512 × 512 px. Se mostrará en el login, el menú y los correos.</p>' +
+          '<p class="small text-body-secondary mt-3 mb-2">Recomendado: PNG cuadrado de al menos 512 × 512 px. Se muestra en el login, el menú, los correos y como ícono de la app instalada.</p>' +
+          '<div class="alert alert-info small text-start py-2 mb-0"><i class="fa-solid fa-mobile-screen me-1"></i>El <b>ícono y el nombre de la app instalada</b> se actualizan solos (revisión cada 3 horas). ' +
+          'Android aplica el cambio la próxima vez que abras la app (puede pedir confirmación y tardar hasta un día). ' +
+          (APP_CONFIG.GITHUB_REPO && puede ? '<a href="https://github.com/' + esc(APP_CONFIG.GITHUB_REPO) + '/actions/workflows/marca.yml" target="_blank" rel="noopener">Actualizar ahora</a> (botón “Run workflow”).' : '') + '</div>' +
           '</div></div></div></div></form>';
 
         if (!puede) return;

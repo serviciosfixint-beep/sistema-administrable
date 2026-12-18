@@ -5,7 +5,7 @@
    · Imágenes de Drive: caché primero
    Sube VERSION cada vez que publiques cambios del frontend.
    ============================================================ */
-const VERSION = 'sa-1.3.1';
+const VERSION = 'sa-1.3.2-mca6d6685';
 const CACHE_APP = VERSION + '-app';
 const CACHE_IMG = 'sa-img-v1';
 
@@ -48,6 +48,18 @@ async function staleWhileRevalidate(req, cacheName, mismoOrigen) {
   return cached || red;
 }
 
+/** Red primero (con respaldo en caché): manifest e íconos, para que un cambio de marca llegue de inmediato */
+async function networkFirst(req, cacheName) {
+  const cache = await caches.open(cacheName);
+  try {
+    const res = await fetch(new Request(req, { cache: 'no-cache' }));
+    if (res && res.ok) cache.put(req, res.clone());
+    return res;
+  } catch (e) {
+    return (await cache.match(req)) || new Response('', { status: 504 });
+  }
+}
+
 async function cacheFirst(req, cacheName) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(req);
@@ -80,6 +92,12 @@ self.addEventListener('fetch', e => {
 
   // Imágenes de Drive
   if (esImagenDrive(url)) { e.respondWith(cacheFirst(req, CACHE_IMG)); return; }
+
+  // Manifest e íconos de la app: red primero (cambios de logo / nombre)
+  if (url.origin === self.location.origin && /\/(manifest\.json|icons\/[^/]+\.png)$/.test(url.pathname)) {
+    e.respondWith(networkFirst(req, CACHE_APP));
+    return;
+  }
 
   // Navegación: index desde caché (carga instantánea), actualiza en segundo plano
   if (req.mode === 'navigate' && url.origin === self.location.origin) {
