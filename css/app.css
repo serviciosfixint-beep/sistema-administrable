@@ -366,6 +366,74 @@ a.kpi:hover { transform: translateY(-2px); color: inherit; }
 [data-bs-theme="dark"] .swal2-textarea, [data-bs-theme="dark"] .swal2-input { background: #0b1220; color: #e5e7eb; border-color: rgba(255,255,255,.15); }
 .credencial { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(var(--sa-primary-rgb), .08); border-radius: 10px; padding: 10px 14px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 
+/* ============================================================
+   FASE 2 · TAREAS
+   ============================================================ */
+.b-violeta { background: rgba(139, 92, 246, .14); color: #7c3aed; }
+.tabs-sa { gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.tabs-sa .nav-link { border-radius: 12px; font-weight: 600; font-size: .88rem; color: var(--sa-soft); white-space: nowrap; background: var(--sa-card); border: 1px solid var(--sa-border); }
+.tabs-sa .nav-link.active { color: #fff; border-color: var(--sa-primary); }
+.chips-filtro { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.filtro-chip { border: 1px solid var(--sa-border); background: var(--sa-card); color: var(--bs-body-color); border-radius: 20px; padding: 6px 14px; font-size: .82rem; font-weight: 600; white-space: nowrap; transition: all .15s; }
+.filtro-chip span { display: inline-block; min-width: 22px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: rgba(127,127,127,.14); font-size: .74rem; }
+.filtro-chip:hover { border-color: var(--sa-primary); color: var(--sa-primary); }
+.filtro-chip.active { background: var(--sa-primary); border-color: var(--sa-primary); color: #fff; }
+.filtro-chip.active span { background: rgba(255,255,255,.25); }
+.filtro-chip.peligro:not(.active) { color: #dc2626; border-color: rgba(239,68,68,.35); }
+.grid-tareas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.tarea-card { padding: 16px 18px 14px; cursor: pointer; position: relative; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
+.tarea-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #94a3b8; }
+.tarea-card:hover, .tarea-card:focus-visible { transform: translateY(-2px); box-shadow: 0 14px 34px -14px rgba(15,23,42,.3); outline: none; }
+.tarea-card.prio-Media::before { background: var(--sa-primary); }
+.tarea-card.prio-Alta::before { background: #f59e0b; }
+.tarea-card.prio-Urgente::before { background: #ef4444; }
+.tarea-card.es-vencida { border-color: rgba(239,68,68,.35); }
+.prio-txt { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--sa-soft); }
+.prio-Urgente .prio-txt { color: #dc2626; } .prio-Alta .prio-txt { color: #d97706; }
+.tarea-tit { font-weight: 700; margin: 0 0 4px; font-size: 1rem; line-height: 1.3; }
+.tarea-desc { font-size: .84rem; color: var(--sa-soft); margin: 0 0 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tarea-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--sa-border); }
+.vence { font-size: .74rem; font-weight: 600; color: var(--sa-soft); white-space: nowrap; }
+.vence.pronto { color: #d97706; } .vence.mal { color: #dc2626; } .vence.ok { color: #059669; }
+.prio-badge.prio-Baja { background: rgba(100,116,139,.14); color: #64748b; }
+.prio-badge.prio-Media { background: rgba(var(--sa-primary-rgb),.12); color: var(--sa-primary); }
+.prio-badge.prio-Alta { background: rgba(245,158,11,.16); color: #b45309; }
+.prio-badge.prio-Urgente { background: rgba(239,68,68,.14); color: #dc2626; }
+.prio-grupo .btn { font-weight: 600; }
+.prio-grupo .btn-check:checked + .prio-Baja { background: #64748b; border-color: #64748b; color: #fff; }
+.prio-grupo .btn-check:checked + .prio-Media { background: var(--sa-primary); border-color: var(--sa-primary); color: #fff; }
+.prio-grupo .btn-check:checked + .prio-Alta { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+.prio-grupo .btn-check:checked + .prio-Urgente { background: #ef4444; border-color: #ef4444; color: #fff; }
+.selector-personas { border: 1px solid var(--bs-border-color); border-radius: 12px; padding: 10px; }
+.personas { max-height: 230px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.persona { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--sa-border); cursor: pointer; margin: 0; transition: all .12s; }
+.persona input { display: none; }
+.persona:hover { border-color: rgba(var(--sa-primary-rgb), .5); }
+.persona.sel { border-color: var(--sa-primary); background: rgba(var(--sa-primary-rgb), .08); box-shadow: inset 0 0 0 1px var(--sa-primary); }
+.texto-largo { white-space: pre-line; font-size: .93rem; line-height: 1.55; }
+.meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 14px; border-radius: 14px; background: rgba(127,127,127,.06); font-size: .88rem; }
+.meta-grid span { display: block; font-size: .72rem; color: var(--sa-soft); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 3px; }
+.ejecucion { border: 1px solid var(--sa-border); border-radius: 14px; padding: 14px 16px; }
+.fotos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.fotos-grid .foto { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 0; padding: 0; background: rgba(127,127,127,.12); }
+.fotos-grid .foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.fotos-grid button.foto:hover img { transform: scale(1.06); }
+.foto-quitar { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(15,23,42,.75); color: #fff; font-size: .8rem; display: flex; align-items: center; justify-content: center; }
+.foto-ok { position: absolute; left: 6px; bottom: 5px; color: #fff; font-size: .7rem; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.fotos-vacio { grid-column: 1 / -1; text-align: center; padding: 22px; border: 2px dashed var(--bs-border-color); border-radius: 12px; color: var(--sa-soft); font-size: .88rem; }
+.timeline { list-style: none; padding: 0; margin: 0; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 15px; top: 6px; bottom: 6px; width: 2px; background: var(--sa-border); }
+.timeline li { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; position: relative; }
+.tl-ico { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .8rem; z-index: 1; background: var(--sa-card); border: 2px solid var(--sa-border); color: var(--sa-soft); }
+.timeline li.ok .tl-ico { background: rgba(16,185,129,.14); border-color: #10b981; color: #059669; }
+.timeline li.mal .tl-ico { background: rgba(239,68,68,.12); border-color: #ef4444; color: #dc2626; }
+.visor { position: fixed; inset: 0; z-index: 2400; background: rgba(2, 6, 23, .94); display: flex; align-items: center; justify-content: center; animation: entrar .2s ease; padding: calc(60px + var(--sa-safe-t)) 12px calc(20px + var(--sa-safe-b)); }
+.visor img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.visor-barra { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: calc(12px + var(--sa-safe-t)) 16px 12px; color: #fff; font-weight: 600; font-size: .9rem; }
+.lb-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); color: #0f172a; z-index: 2; }
+.lb-nav.prev { left: 12px; } .lb-nav.next { right: 12px; }
+@media (max-width: 575.98px) { .grid-tareas { grid-template-columns: 1fr; } .personas { grid-template-columns: 1fr; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

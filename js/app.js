@@ -32,8 +32,7 @@ const App = {
 
   RUTAS: {
     '#/dashboard': { vista: 'dashboard', titulo: 'Dashboard', perm: ['dashboard', 'ver'] },
-    '#/tareas': { vista: 'proximamente', titulo: 'Tareas', perm: ['tareas', 'ver'], params: { fase: 2, icono: 'fa-list-check',
-      titulo: 'Asignación de tareas', items: ['Asignación a personal con fecha límite y prioridad', 'Notificación de nueva tarea', 'Registro de ejecución con nota, fecha, observación y hasta 10 fotos', 'Revisión y aprobación del administrador'] } },
+    '#/tareas': { vista: 'tareas', titulo: 'Tareas', perm: ['tareas', 'ver'] },
     '#/insumos': { vista: 'proximamente', titulo: 'Inventario de insumos', perm: ['insumos', 'ver'], params: { fase: 3, icono: 'fa-boxes-stacked',
       titulo: 'Inventario de insumos', items: ['Catálogo de insumos con stock mínimo', 'Ingresos, salidas y transferencias entre sedes', 'Hasta 10 fotos y 5 fotos de documento por movimiento', 'Kardex y alertas de stock bajo'] } },
     '#/equipos': { vista: 'proximamente', titulo: 'Equipos y herramientas', perm: ['equipos', 'ver'], params: { fase: 4, icono: 'fa-screwdriver-wrench',
@@ -313,7 +312,10 @@ const App = {
 
   navegar() {
     if (!this.estado.usuario) return;
-    let hash = location.hash || this.rutaInicial();
+    const partes = (location.hash || this.rutaInicial()).split('?');
+    let hash = partes[0];
+    const query = {};
+    new URLSearchParams(partes[1] || '').forEach((v, k) => { query[k] = v; });
     let r = this.RUTAS[hash];
     if (!r || (r.perm && !this.puede(r.perm[0], r.perm[1]))) {
       const ini = this.rutaInicial();
@@ -338,7 +340,7 @@ const App = {
     window.scrollTo(0, 0);
     if (!vista) { cont.innerHTML = UI.vacio('fa-triangle-exclamation', 'Vista no disponible', ''); return; }
     try {
-      vista.render(cont, { vivo: () => id === App.rutaId, params: r.params || {} });
+      vista.render(cont, { vivo: () => id === App.rutaId, params: r.params || {}, query: query });
     } catch (e) {
       console.error(e);
       cont.innerHTML = UI.errorBox(e.message);
@@ -407,11 +409,12 @@ const App = {
       this.pintarNotificaciones();
       API.call('notifLeer', { ID: id }).catch(() => { /* se sincroniza luego */ });
     }
-    const destino = { tarea: '#/tareas', insumo: '#/insumos', equipo: '#/equipos', perfil: '#/perfil' }[n.RefTipo];
+    let destino = { tarea: '#/tareas', insumo: '#/insumos', equipo: '#/equipos', perfil: '#/perfil' }[n.RefTipo];
     if (destino) {
+      if (n.RefID) destino += '?id=' + encodeURIComponent(n.RefID);
       const dd = bootstrap.Dropdown.getInstance(document.getElementById('btnNotif'));
       if (dd) dd.hide();
-      location.hash = destino;
+      if (location.hash === destino) this.navegar(); else location.hash = destino;
     }
   },
 
