@@ -6,6 +6,6 @@
 window.APP_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbxj-zIkZv4G9w8HW5vSYUZLZRmjlqGeqRwljdC0ubF1hCO9QWkiJgQmFZY6zlcwRlsT/exec',
   NOMBRE_APP: 'Sistema Administrable',
-  VERSION: '1.2.0',
+  VERSION: '1.3.0',
   NOTIF_INTERVALO: 60000   // ms entre consultas del contador de notificaciones
 };

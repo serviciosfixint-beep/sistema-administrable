@@ -450,6 +450,19 @@ a.kpi:hover { transform: translateY(-2px); color: inherit; }
 .tabla-items td { vertical-align: middle; }
 .tabla-items input[type=number] { max-width: 130px; }
 
+/* ============================================================
+   FASE 4 · EQUIPOS
+   ============================================================ */
+.eq-card { cursor: pointer; }
+.eq-card:focus-visible { outline: 2px solid var(--sa-primary); outline-offset: 2px; }
+.avatares { display: flex; }
+.avatares > span { margin-left: -8px; border: 2px solid var(--sa-card); border-radius: 50%; display: inline-flex; }
+.avatares > span:first-child { margin-left: 0; }
+.eq-foto-det { width: 120px; height: 120px; object-fit: cover; border-radius: 16px; flex-shrink: 0; }
+.barra-lote { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 10px; border-radius: 12px; background: rgba(var(--sa-primary-rgb), .1); }
+.fila-resaltada { box-shadow: inset 4px 0 0 var(--sa-primary); background: rgba(var(--sa-primary-rgb), .06); }
+.fila-resaltada > td { background: transparent; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
