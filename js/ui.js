@@ -296,7 +296,144 @@ const UI = (() => {
     return niveles[c ? Math.max(1, p) : 0];
   }
 
+  /* ---------- Selector de fotos reutilizable (cámara / galería / subida en paralelo) ---------- */
+  function selectorFotos(cont, o) {
+    o = o || {};
+    const max = o.max || 10;
+    const fotos = (o.existentes || []).map(id => ({ id: id }));
+    cont.innerHTML = '<div class="d-flex justify-content-between align-items-center mb-2"><label class="form-label mb-0">' + esc(o.titulo || 'Fotos') + '</label>' +
+      '<span class="small text-body-secondary" data-contador></span></div><div class="fotos-grid editable" data-fotos></div>' +
+      '<div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-soft btn-sm flex-fill" data-camara><i class="fa-solid fa-camera me-2"></i>Tomar foto</button>' +
+      '<button type="button" class="btn btn-soft btn-sm flex-fill" data-galeria><i class="fa-regular fa-images me-2"></i>Galería</button></div>' +
+      '<input type="file" accept="image/*" capture="environment" class="d-none" data-in-camara><input type="file" accept="image/*" multiple class="d-none" data-in-galeria>' +
+      (o.ayuda ? '<div class="form-text">' + esc(o.ayuda) + '</div>' : '');
+    const $ = s => cont.querySelector(s);
+    let bloqueado = false;
+    function pintar() {
+      $('[data-fotos]').innerHTML = fotos.map((f, i) => '<div class="foto"><img src="' + (f.data || thumb(f.id, 320)) + '" alt="Foto ' + (i + 1) + '">' +
+        (f.id ? '<span class="foto-ok"><i class="fa-solid fa-cloud"></i></span>' : '') +
+        (bloqueado ? '' : '<button type="button" class="foto-quitar" data-quitar="' + i + '" aria-label="Quitar foto"><i class="fa-solid fa-xmark"></i></button>') + '</div>').join('') +
+        (fotos.length ? '' : '<div class="fotos-vacio"><i class="fa-regular fa-image me-2"></i>' + esc(o.vacio || 'Sin fotos') + '</div>');
+      $('[data-contador]').textContent = fotos.length + ' / ' + max;
+      cont.querySelectorAll('[data-camara],[data-galeria]').forEach(b => { b.disabled = bloqueado || fotos.length >= max; });
+    }
+    async function agregar(files) {
+      const libres = max - fotos.length;
+      const arr = Array.from(files || []).slice(0, libres);
+      if (files && files.length > libres) toast('Solo se agregaron ' + libres + ' foto(s): el máximo es ' + max, 'warning');
+      for (const file of arr) {
+        try { fotos.push({ data: await comprimirImagen(file, { max: o.maxPx || 1600, calidad: 0.72 }) }); pintar(); }
+        catch (ex) { toast(ex.message, 'warning'); }
+      }
+    }
+    $('[data-camara]').addEventListener('click', () => $('[data-in-camara]').click());
+    $('[data-galeria]').addEventListener('click', () => $('[data-in-galeria]').click());
+    cont.querySelectorAll('[data-in-camara],[data-in-galeria]').forEach(inp => inp.addEventListener('change', async () => { await agregar(inp.files); inp.value = ''; }));
+    $('[data-fotos]').addEventListener('click', e => {
+      const q = e.target.closest('[data-quitar]');
+      if (q) { fotos.splice(Number(q.dataset.quitar), 1); pintar(); return; }
+      const img = e.target.closest('.foto');
+      if (img && !e.target.closest('button')) {
+        const ids = fotos.filter(f => f.id).map(f => f.id);
+        const f = fotos[Array.from($('[data-fotos]').children).indexOf(img)];
+        if (f && f.id) visor(ids, ids.indexOf(f.id));
+      }
+    });
+    pintar();
+    return {
+      cantidad: () => fotos.length,
+      pendientes: () => fotos.filter(f => !f.id).length,
+      bloquear(b) { bloqueado = b; pintar(); },
+      /** Sube las fotos nuevas (3 en paralelo) y devuelve todos los IDs de Drive */
+      async subir(carpeta, ref, alAvanzar) {
+        const cola = fotos.filter(f => !f.id);
+        const total = cola.length;
+        let hechas = 0;
+        const trabajador = async () => {
+          while (cola.length) {
+            const f = cola.shift();
+            const r = await API.call('subirImagen', { imagen: f.data, carpeta: carpeta, ref: ref, nombre: o.prefijo || 'foto' }, { timeout: 90000, reintentos: 1 });
+            f.id = r.id;
+            hechas++;
+            if (alAvanzar) alAvanzar(hechas, total);
+          }
+        };
+        await Promise.all([trabajador(), trabajador(), trabajador()]);
+        pintar();
+        return fotos.map(f => f.id);
+      }
+    };
+  }
+
+  /* ---------- Visor de fotos a pantalla completa ---------- */
+  function visor(fotos, i) {
+    if (!fotos || !fotos.length) return;
+    i = Math.max(0, i || 0);
+    const ov = document.createElement('div');
+    ov.className = 'visor';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-label', 'Visor de fotos');
+    ov.innerHTML = '<div class="visor-barra"><span data-pos></span><div class="d-flex gap-2">' +
+      '<a class="btn btn-sm btn-light" target="_blank" rel="noopener" data-abrir><i class="fa-solid fa-up-right-from-square me-1"></i>Original</a>' +
+      '<button type="button" class="btn btn-sm btn-light" data-cerrar aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button></div></div>' +
+      '<button type="button" class="lb-nav prev" aria-label="Anterior"><i class="fa-solid fa-chevron-left"></i></button>' +
+      '<img alt="Foto"><button type="button" class="lb-nav next" aria-label="Siguiente"><i class="fa-solid fa-chevron-right"></i></button>';
+    document.body.appendChild(ov);
+    const ver = k => {
+      i = (k + fotos.length) % fotos.length;
+      ov.querySelector('img').src = thumb(fotos[i], 1600);
+      ov.querySelector('[data-pos]').textContent = (i + 1) + ' de ' + fotos.length;
+      ov.querySelector('[data-abrir]').href = 'https://drive.google.com/file/d/' + encodeURIComponent(fotos[i]) + '/view';
+    };
+    const cerrar = () => { document.removeEventListener('keydown', tecla, true); ov.remove(); };
+    function tecla(e) {
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cerrar(); }
+      else if (e.key === 'ArrowLeft') ver(i - 1);
+      else if (e.key === 'ArrowRight') ver(i + 1);
+    }
+    document.addEventListener('keydown', tecla, true);
+    ov.addEventListener('click', e => {
+      if (e.target.closest('.prev')) ver(i - 1);
+      else if (e.target.closest('.next')) ver(i + 1);
+      else if (e.target.closest('[data-cerrar]') || e.target === ov) cerrar();
+    });
+    let x0 = null;
+    ov.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    ov.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) ver(dx > 0 ? i - 1 : i + 1); x0 = null; });
+    if (fotos.length < 2) ov.querySelectorAll('.lb-nav').forEach(b => b.classList.add('d-none'));
+    ver(i);
+  }
+
+  /** Miniaturas clicables que abren el visor */
+  function galeriaFotos(ids) {
+    return '<div class="fotos-grid" data-galeria-fotos="' + esc(JSON.stringify(ids || [])) + '">' + (ids || []).map((id, i) =>
+      '<button type="button" class="foto" data-foto-i="' + i + '"><img src="' + thumb(id, 320) + '" alt="Foto ' + (i + 1) + '" loading="lazy"></button>').join('') + '</div>';
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-foto-i]');
+    if (!b) return;
+    const g = b.closest('[data-galeria-fotos]');
+    if (g) visor(JSON.parse(g.dataset.galeriaFotos), Number(b.dataset.fotoI));
+  });
+
+  /** Descarga un CSV compatible con Excel (UTF-8 con BOM) */
+  function descargarCSV(nombre, filas) {
+    const csv = filas.map(f => f.map(v => {
+      const s = v == null ? '' : String(v);
+      return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
   return {
+    selectorFotos, visor, galeriaFotos, descargarCSV,
     esc, thumb, hexRgb, aplicarMarca, aplicarTema, ocultarSplash, toast, confirmar, pedirTexto, alerta, modal,
     leerForm, cargando, opciones, skeleton, skeletonCards, vacio, errorBox, fecha, relativo, iniciales, avatar,
     comprimirImagen, chips, debounce, copiar, fuerzaClave

@@ -5,14 +5,14 @@
    · Imágenes de Drive: caché primero
    Sube VERSION cada vez que publiques cambios del frontend.
    ============================================================ */
-const VERSION = 'sa-1.1.0';
+const VERSION = 'sa-1.2.0';
 const CACHE_APP = VERSION + '-app';
 const CACHE_IMG = 'sa-img-v1';
 
 const SHELL = [
   './', './index.html', './manifest.json', './css/app.css',
   './js/config.js', './js/api.js', './js/ui.js', './js/app.js',
-  './js/modulos/dashboard.js', './js/modulos/tareas.js', './js/modulos/usuarios.js', './js/modulos/configuracion.js', './js/modulos/perfil.js',
+  './js/modulos/dashboard.js', './js/modulos/tareas.js', './js/modulos/insumos.js', './js/modulos/usuarios.js', './js/modulos/configuracion.js', './js/modulos/perfil.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
 

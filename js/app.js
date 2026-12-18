@@ -33,8 +33,7 @@ const App = {
   RUTAS: {
     '#/dashboard': { vista: 'dashboard', titulo: 'Dashboard', perm: ['dashboard', 'ver'] },
     '#/tareas': { vista: 'tareas', titulo: 'Tareas', perm: ['tareas', 'ver'] },
-    '#/insumos': { vista: 'proximamente', titulo: 'Inventario de insumos', perm: ['insumos', 'ver'], params: { fase: 3, icono: 'fa-boxes-stacked',
-      titulo: 'Inventario de insumos', items: ['Catálogo de insumos con stock mínimo', 'Ingresos, salidas y transferencias entre sedes', 'Hasta 10 fotos y 5 fotos de documento por movimiento', 'Kardex y alertas de stock bajo'] } },
+    '#/insumos': { vista: 'insumos', titulo: 'Inventario de insumos', perm: ['insumos', 'ver'] },
     '#/equipos': { vista: 'proximamente', titulo: 'Equipos y herramientas', perm: ['equipos', 'ver'], params: { fase: 4, icono: 'fa-screwdriver-wrench',
       titulo: 'Equipos y herramientas', items: ['Registro de equipos y unidades', 'Responsable, ubicación y condición por unidad', 'Notas, bajas con motivo y reasignación', 'Etiquetas QR por unidad'] } },
     '#/usuarios': { vista: 'usuarios', titulo: 'Usuarios', perm: ['usuarios', 'ver'] },

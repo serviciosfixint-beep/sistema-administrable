@@ -293,42 +293,8 @@
     catch (ex) { reemplazar(previo); UI.toast(ex.message, 'danger'); }
   }
 
-  /* ---------- Galería (visor superpuesto, independiente de los modales) ---------- */
-  function galeria(fotos, i) {
-    const ov = document.createElement('div');
-    ov.className = 'visor';
-    ov.setAttribute('role', 'dialog');
-    ov.setAttribute('aria-label', 'Evidencia fotográfica');
-    ov.innerHTML = '<div class="visor-barra"><span data-pos></span><div class="d-flex gap-2">' +
-      '<a class="btn btn-sm btn-light" target="_blank" rel="noopener" data-abrir><i class="fa-solid fa-up-right-from-square me-1"></i>Original</a>' +
-      '<button type="button" class="btn btn-sm btn-light" data-cerrar aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button></div></div>' +
-      '<button type="button" class="lb-nav prev" aria-label="Anterior"><i class="fa-solid fa-chevron-left"></i></button>' +
-      '<img alt="Evidencia"><button type="button" class="lb-nav next" aria-label="Siguiente"><i class="fa-solid fa-chevron-right"></i></button>';
-    document.body.appendChild(ov);
-    const ver = k => {
-      i = (k + fotos.length) % fotos.length;
-      ov.querySelector('img').src = UI.thumb(fotos[i], 1600);
-      ov.querySelector('[data-pos]').textContent = (i + 1) + ' de ' + fotos.length;
-      ov.querySelector('[data-abrir]').href = 'https://drive.google.com/file/d/' + encodeURIComponent(fotos[i]) + '/view';
-    };
-    const cerrar = () => { document.removeEventListener('keydown', tecla, true); ov.remove(); };
-    function tecla(e) {
-      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cerrar(); }
-      else if (e.key === 'ArrowLeft') ver(i - 1);
-      else if (e.key === 'ArrowRight') ver(i + 1);
-    }
-    document.addEventListener('keydown', tecla, true);
-    ov.addEventListener('click', e => {
-      if (e.target.closest('.prev')) ver(i - 1);
-      else if (e.target.closest('.next')) ver(i + 1);
-      else if (e.target.closest('[data-cerrar]') || e.target === ov) cerrar();
-    });
-    let x0 = null;
-    ov.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
-    ov.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) ver(dx > 0 ? i - 1 : i + 1); x0 = null; });
-    if (fotos.length < 2) ov.querySelectorAll('.lb-nav').forEach(b => b.classList.add('d-none'));
-    ver(i);
-  }
+  /* ---------- Galería: visor compartido ---------- */
+  const galeria = (fotos, i) => UI.visor(fotos, i);
 
   /* ---------- Registrar ejecución (evidencias) ---------- */
   function ejecutar(t) {

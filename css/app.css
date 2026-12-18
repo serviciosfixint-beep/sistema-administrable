@@ -33,6 +33,7 @@
 }
 
 html, body { height: 100%; }
+.min-w-0 { min-width: 0 !important; }
 body {
   background: var(--sa-bg);
   -webkit-tap-highlight-color: transparent;
@@ -260,7 +261,7 @@ a.kpi:hover { transform: translateY(-2px); color: inherit; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
 .toolbar .buscador { flex: 1 1 260px; }
 .toolbar .form-select { flex: 0 1 190px; }
-@media (max-width: 575.98px) { .toolbar .form-select { flex: 1 1 calc(50% - 5px); } .toolbar .buscador { flex-basis: 100%; } .cab-vista .btn { width: 100%; } }
+@media (max-width: 575.98px) { .toolbar .form-select { flex: 1 1 calc(50% - 5px); } .toolbar .buscador { flex-basis: 100%; } .cab-vista .btn, .cab-vista .dropdown, .cab-vista > .d-flex { width: 100%; } .cab-vista > .d-flex { flex-direction: column; } }
 .tabla-sa { margin: 0; }
 .tabla-sa thead th { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--sa-soft); font-weight: 600; border-bottom-width: 1px; background: transparent; padding: 12px 14px; white-space: nowrap; }
 .tabla-sa td { padding: 12px 14px; vertical-align: middle; border-color: var(--sa-border); background: transparent; }
@@ -433,6 +434,21 @@ a.kpi:hover { transform: translateY(-2px); color: inherit; }
 .lb-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); color: #0f172a; z-index: 2; }
 .lb-nav.prev { left: 12px; } .lb-nav.next { right: 12px; }
 @media (max-width: 575.98px) { .grid-tareas { grid-template-columns: 1fr; } .personas { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   FASE 3 · INSUMOS
+   ============================================================ */
+.ins-foto { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: rgba(127,127,127,.1); }
+.ins-ico { display: inline-flex; align-items: center; justify-content: center; color: var(--sa-primary); background: rgba(var(--sa-primary-rgb), .1); }
+.lista-movs { display: flex; flex-direction: column; gap: 10px; }
+.mov-item { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.mov-item:hover, .mov-item:focus-visible { transform: translateY(-1px); box-shadow: 0 12px 30px -14px rgba(15,23,42,.3); outline: none; }
+.mov-item.por-recibir { border-color: rgba(245,158,11,.55); box-shadow: inset 4px 0 0 #f59e0b; }
+.buscar-ins .resultados-ins { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; margin-top: 4px; max-height: 280px; overflow-y: auto; background: var(--sa-card); border: 1px solid var(--sa-border); border-radius: 12px; box-shadow: var(--sa-shadow); }
+.res-ins { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: none; text-align: left; border-bottom: 1px solid var(--sa-border); color: var(--bs-body-color); }
+.res-ins:hover, .res-ins:focus { background: rgba(var(--sa-primary-rgb), .07); outline: none; }
+.tabla-items td { vertical-align: middle; }
+.tabla-items input[type=number] { max-width: 130px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
