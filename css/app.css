@@ -371,6 +371,8 @@ a.kpi:hover { transform: translateY(-2px); color: inherit; }
    FASE 2 · TAREAS
    ============================================================ */
 .b-violeta { background: rgba(139, 92, 246, .14); color: #7c3aed; }
+.b-super { background: linear-gradient(90deg, rgba(245,158,11,.2), rgba(234,179,8,.25)); color: #a16207; }
+.lic-estado { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 16px; background: rgba(127,127,127,.06); }
 .tabs-sa { gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .tabs-sa .nav-link { border-radius: 12px; font-weight: 600; font-size: .88rem; color: var(--sa-soft); white-space: nowrap; background: var(--sa-card); border: 1px solid var(--sa-border); }
 .tabs-sa .nav-link.active { color: #fff; border-color: var(--sa-primary); }

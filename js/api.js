@@ -55,6 +55,7 @@ const API = (() => {
           }
           const e = error(msg, json.code || 'ERR');
           if (e.code === 'AUTH') emit('auth', e);
+          if (e.code === 'LICENCIA') emit('licencia', e);
           throw e;
         }
         return json.data;

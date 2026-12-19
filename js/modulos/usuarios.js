@@ -53,7 +53,7 @@
       '<thead><tr><th>Usuario</th><th>Rol</th><th>Área / Sede</th><th>Contacto</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead><tbody>' +
       datos.map(u => '<tr class="' + (u._sync ? 'fila-sync' : '') + '">' +
         '<td class="td-principal"><div class="d-flex align-items-center gap-3">' + UI.avatar(u.Nombres, u.FotoID, 40) +
-        '<div class="min-w-0"><div class="fw-semibold text-truncate">' + UI.esc(u.Nombres) + '</div><div class="small text-body-secondary">@' + UI.esc(u.Usuario) + '</div></div></div></td>' +
+        '<div class="min-w-0"><div class="fw-semibold text-truncate">' + UI.esc(u.Nombres) + '</div><div class="small text-body-secondary">@' + UI.esc(u.Usuario) + (u.EsSuper ? ' <span class="badge-estado b-super ms-1"><i class="fa-solid fa-crown me-1"></i>SuperAdmin</span>' : '') + '</div></div></div></td>' +
         '<td data-label="Rol">' + UI.esc(App.nombreDe('roles', u.RolID)) + '</td>' +
         '<td data-label="Área / Sede"><div><div class="small">' + UI.esc(App.nombreDe('areas', u.AreaID)) + '</div><div class="small text-body-secondary">' + UI.esc(App.nombreDe('sedes', u.SedeID)) + '</div></div></td>' +
         '<td data-label="Contacto"><div class="min-w-0"><div class="small text-truncate" style="max-width:220px">' + UI.esc(u.Email || '—') + '</div><div class="small text-body-secondary">' + UI.esc(u.Telefono || '') + '</div></div></td>' +
@@ -83,11 +83,11 @@
       cuerpo: '<form id="fUsuario" novalidate><div class="row g-3">' +
         '<div class="col-md-6"><label class="form-label">Nombres completos *</label><input name="Nombres" class="form-control" maxlength="100" required value="' + UI.esc(u.Nombres || '') + '"></div>' +
         '<div class="col-md-6"><label class="form-label">Usuario de acceso *</label><div class="input-group"><span class="input-group-text">@</span>' +
-        '<input name="Usuario" class="form-control" maxlength="30" autocapitalize="none" spellcheck="false" required value="' + UI.esc(u.Usuario || '') + '" placeholder="ej. jperez"></div>' +
+        '<input name="Usuario" class="form-control" maxlength="30" autocapitalize="none" spellcheck="false" required value="' + UI.esc(u.Usuario || '') + '" placeholder="ej. jperez"' + (u.EsSuper ? ' readonly' : '') + '></div>' +
         '<div class="form-text">Letras, números, punto o guion. Sin espacios.</div></div>' +
         '<div class="col-md-6"><label class="form-label">Correo electrónico</label><input name="Email" type="email" class="form-control" value="' + UI.esc(u.Email || '') + '"></div>' +
         '<div class="col-md-6"><label class="form-label">Teléfono / WhatsApp</label><input name="Telefono" type="tel" class="form-control" value="' + UI.esc(u.Telefono || '') + '"></div>' +
-        '<div class="col-md-4"><label class="form-label">Rol *</label><select name="RolID" class="form-select" required>' + UI.opciones(roles, u.RolID, 'Selecciona…') + '</select></div>' +
+        '<div class="col-md-4"><label class="form-label">Rol *</label><select name="RolID" class="form-select" required>' + UI.opciones(u.EsSuper ? roles.filter(r => r.ID === u.RolID) : roles, u.RolID, 'Selecciona…') + '</select></div>' +
         '<div class="col-md-4"><label class="form-label">Área *</label><select name="AreaID" class="form-select" required>' + UI.opciones(cat().areas, u.AreaID, 'Selecciona…') + '</select></div>' +
         '<div class="col-md-4"><label class="form-label">Sede *</label><select name="SedeID" class="form-select" required>' + UI.opciones(cat().sedes, u.SedeID, 'Selecciona…') + '</select></div>' +
         (nuevo ? '<div class="col-12"><hr class="my-1"></div>' +
@@ -109,6 +109,7 @@
       if (!d.Nombres) msg = 'Ingresa los nombres completos.';
       else if (!/^[a-z0-9._-]{3,30}$/.test(d.Usuario)) msg = 'El usuario debe tener de 3 a 30 caracteres sin espacios.';
       else if (lista.some(x => x.Usuario === d.Usuario && x.ID !== u.ID)) msg = 'Ese usuario ya está registrado.';
+      else if (d.Usuario === 'admin' && !u.EsSuper) msg = 'El nombre de usuario "admin" está reservado.';
       else if (!d.RolID || !d.AreaID || !d.SedeID) msg = 'Selecciona rol, área y sede.';
       else if (nuevo && d.Clave && (d.Clave.length < 8 || !/\d/.test(d.Clave) || !/[a-zA-Z]/.test(d.Clave))) msg = 'La contraseña debe tener 8+ caracteres con letras y números.';
       if (msg) { err.textContent = msg; err.classList.remove('d-none'); return; }

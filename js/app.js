@@ -4,7 +4,7 @@
    ============================================================ */
 const App = {
   estado: {
-    usuario: null, rol: null, esAdmin: false, permisos: {}, modulos: [], alcances: {},
+    usuario: null, rol: null, esAdmin: false, esSuper: false, licencia: null, permisos: {}, modulos: [], alcances: {},
     config: {}, catalogos: { sedes: [], areas: [], roles: [], usuarios: [] }, notifNoLeidas: 0
   },
   vistas: {},
@@ -20,6 +20,7 @@ const App = {
     { ruta: '#/insumos', icono: 'fa-boxes-stacked', texto: 'Insumos', perm: ['insumos', 'ver'], inferior: true },
     { ruta: '#/equipos', icono: 'fa-screwdriver-wrench', texto: 'Equipos', perm: ['equipos', 'ver'], inferior: true },
     { seccion: 'Administración' },
+    { ruta: '#/superadmin', icono: 'fa-crown', texto: 'SuperAdmin', super: true },
     { ruta: '#/usuarios', icono: 'fa-users', texto: 'Usuarios', perm: ['usuarios', 'ver'] },
     { id: 'config', icono: 'fa-gear', texto: 'Configuración', perm: ['config', 'ver'], hijos: [
       { ruta: '#/config/empresa', icono: 'fa-building', texto: 'Empresa y marca' },
@@ -41,6 +42,7 @@ const App = {
     '#/config/areas': { vista: 'cfgAreas', titulo: 'Áreas', perm: ['config', 'ver'] },
     '#/config/roles': { vista: 'cfgRoles', titulo: 'Roles y permisos', perm: ['config', 'ver'] },
     '#/config/parametros': { vista: 'cfgParametros', titulo: 'Parámetros', perm: ['config', 'ver'] },
+    '#/superadmin': { vista: 'superadmin', titulo: 'SuperAdmin', super: true },
     '#/perfil': { vista: 'perfil', titulo: 'Mi perfil' }
   },
 
@@ -64,6 +66,7 @@ const App = {
     this.eventos();
     this.registrarSW();
     API.on('auth', () => this.cerrarSesion('expirada'));
+    API.on('licencia', e => this.cerrarSesion('licencia', e.message));
 
     const boot = API.LS.get('sa_boot');
     if (API.getToken() && boot) {
@@ -157,6 +160,7 @@ const App = {
       this.mostrarApp();
       if (r.usuario.DebeCambiarClave) setTimeout(() => this.vistas.perfil.forzarCambioClave(), 450);
       this.verificarBackend(r);
+      this.avisoLicencia(r);
     } catch (e) {
       err.textContent = e.message;
       err.classList.remove('d-none');
@@ -171,6 +175,8 @@ const App = {
     e.usuario = b.usuario;
     e.rol = b.rol;
     e.esAdmin = !!b.esAdmin;
+    e.esSuper = !!b.esSuper;
+    e.licencia = b.licencia || null;
     e.permisos = b.permisos || {};
     e.modulos = b.modulos || [];
     e.alcances = b.alcances || {};
@@ -203,13 +209,14 @@ const App = {
   },
 
   actualizarSesion(b) {
-    const antes = JSON.stringify([this.estado.permisos, this.estado.esAdmin]);
+    const antes = JSON.stringify([this.estado.permisos, this.estado.esAdmin, this.estado.esSuper]);
     this.cargarSesion(b, true);
     this.pintarUsuario();
     this.pintarBadge();
-    if (antes !== JSON.stringify([b.permisos || {}, !!b.esAdmin])) { this.pintarMenu(); this.navegar(); }
+    if (antes !== JSON.stringify([b.permisos || {}, !!b.esAdmin, !!b.esSuper])) { this.pintarMenu(); this.navegar(); }
     if (b.usuario.DebeCambiarClave) this.vistas.perfil.forzarCambioClave();
     this.verificarBackend(b);
+    this.avisoLicencia(b);
   },
 
   /** Refresca catálogos y permisos en segundo plano (tras cambios administrativos) */
@@ -227,10 +234,26 @@ const App = {
     API.LS.set('sa_boot', b);
   },
 
-  /** modo: undefined → pide confirmación · 'directo' → sin confirmar · 'expirada' → sesión vencida */
-  async cerrarSesion(modo) {
+  /** Aviso de licencia por vencer (una vez por sesión) */
+  _avisoLic: false,
+  avisoLicencia(b) {
+    const l = b && b.licencia;
+    if (!l || this._avisoLic) return;
+    if (l.vencida && b.esSuper) {
+      this._avisoLic = true;
+      UI.toast('La licencia del sistema está vencida: los demás usuarios no pueden ingresar. Renuévala en la sección SuperAdmin.', 'danger', { duracion: 0 });
+    } else if (l.porVencer) {
+      this._avisoLic = true;
+      const cuando = l.dias === undefined ? 'pronto' : (l.dias === 0 ? 'hoy' : 'en ' + l.dias + ' día' + (l.dias === 1 ? '' : 's'));
+      UI.toast('La licencia de acceso al sistema vence ' + cuando + (l.vence ? ' (' + l.vence.split('-').reverse().join('/') + ')' : '') + '.' +
+        (b.esSuper ? ' Puedes renovarla en la sección SuperAdmin.' : ' Comunícate con el administrador.'), 'warning', { duracion: b.esAdmin ? 0 : 8000 });
+    }
+  },
+
+  /** modo: undefined → pide confirmación · 'directo' → sin confirmar · 'expirada' → sesión vencida · 'licencia' → licencia vencida */
+  async cerrarSesion(modo, mensaje) {
     if (!this.estado.usuario) return;
-    const expirada = modo === 'expirada';
+    const expirada = modo === 'expirada' || modo === 'licencia';
     if (!modo) {
       const ok = await UI.confirmar({ titulo: '¿Cerrar sesión?', texto: 'Tendrás que ingresar nuevamente tu usuario y contraseña.', confirmar: 'Sí, salir' });
       if (!ok) return;
@@ -243,9 +266,17 @@ const App = {
     API.limpiarCache();
     this.estado.usuario = null;
     document.querySelectorAll('.modal.show').forEach(m => { const i = bootstrap.Modal.getInstance(m); if (i) i.hide(); });
-    if (expirada) UI.toast('Tu sesión expiró. Ingresa nuevamente.', 'warning');
+    if (modo === 'expirada') UI.toast('Tu sesión expiró. Ingresa nuevamente.', 'warning');
+    this._avisoLic = false;
+    document.querySelectorAll('#toastZona .toast').forEach(t => t.remove());
+    this._avisoBackend = false;
     history.replaceState(null, '', location.pathname + location.search);
     this.mostrarLogin();
+    if (modo === 'licencia') {
+      const err = document.getElementById('loginError');
+      err.innerHTML = '<i class="fa-solid fa-lock me-2"></i>' + UI.esc(mensaje || 'La licencia de acceso al sistema venció.');
+      err.classList.remove('d-none');
+    }
   },
 
   /* ---------- Layout ---------- */
@@ -267,6 +298,7 @@ const App = {
     this.MENU.forEach(m => {
       if (m.seccion) { h += '<div class="sb-seccion" data-seccion>' + esc(m.seccion) + '</div>'; return; }
       if (m.perm && !this.puede(m.perm[0], m.perm[1])) return;
+      if (m.super && !this.estado.esSuper) return;
       if (m.hijos) {
         h += '<div class="sb-grupo"><button type="button" class="sb-link sb-toggle" data-bs-toggle="collapse" data-bs-target="#sbSub-' + m.id +
           '" aria-expanded="false"><i class="fa-solid ' + m.icono + '"></i><span>' + esc(m.texto) + '</span><i class="fa-solid fa-chevron-down sb-caret"></i></button>' +
@@ -297,10 +329,11 @@ const App = {
     if (!u) return;
     document.getElementById('topAvatar').innerHTML = UI.avatar(u.Nombres, u.FotoID, 36);
     document.getElementById('topNombre').textContent = u.Nombres;
-    document.getElementById('topRol').textContent = this.estado.rol ? this.estado.rol.Nombre : '';
+    const rolTxt = this.estado.esSuper ? 'SuperAdmin' : (this.estado.rol ? this.estado.rol.Nombre : '');
+    document.getElementById('topRol').textContent = rolTxt;
     document.getElementById('sbUsuario').innerHTML = UI.avatar(u.Nombres, u.FotoID, 40) +
       '<span class="sb-u-txt"><span class="d-block fw-semibold small text-truncate">' + UI.esc(u.Nombres) + '</span><small>' +
-      UI.esc(this.estado.rol ? this.estado.rol.Nombre : '') + '</small></span>';
+      UI.esc(rolTxt) + '</small></span>';
   },
 
   marcarActivo(ruta) {
@@ -324,7 +357,7 @@ const App = {
 
   /* ---------- Enrutador ---------- */
   rutaInicial() {
-    return Object.keys(this.RUTAS).find(k => { const r = this.RUTAS[k]; return !r.perm || this.puede(r.perm[0], r.perm[1]); }) || '#/perfil';
+    return Object.keys(this.RUTAS).find(k => { const r = this.RUTAS[k]; return !r.super && (!r.perm || this.puede(r.perm[0], r.perm[1])); }) || '#/perfil';
   },
 
   navegar() {
@@ -334,7 +367,7 @@ const App = {
     const query = {};
     new URLSearchParams(partes[1] || '').forEach((v, k) => { query[k] = v; });
     let r = this.RUTAS[hash];
-    if (!r || (r.perm && !this.puede(r.perm[0], r.perm[1]))) {
+    if (!r || (r.perm && !this.puede(r.perm[0], r.perm[1])) || (r.super && !this.estado.esSuper)) {
       const ini = this.rutaInicial();
       if (hash !== ini) { location.replace(ini); return; }
       r = this.RUTAS[ini];
